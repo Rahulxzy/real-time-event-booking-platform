@@ -34,22 +34,27 @@ automation.
 **Current deployment status:**
 
 -   FastAPI backend successfully deployed on Render.
--   PostgreSQL database hosted on Supabase.
--   Redis-compatible Valkey 8 service provisioned on Render (Singapore
-    region).
--   Production database migrations successfully applied.
+-   React frontend successfully deployed on Render.
+-   PostgreSQL database hosted on Supabase, with production migrations
+    successfully applied.
+-   Redis-compatible Valkey 8 provisioned on Render (Singapore region)
+    and configured.
 -   Backend health endpoint and Swagger API documentation are
     accessible.
+-   GitHub Actions CI successfully runs backend tests, frontend
+    lint/build, Docker image builds, and GHCR publishing.
+-   Render Auto-Deploy is configured to deploy after CI checks pass.
+-   The latest backend and frontend deployments are live on commit
+    `1c1ee10`.
 
 **Not yet deployed:**
 
--   React frontend.
 -   Celery worker.
 -   Celery Beat.
 
-**Current engineering focus:** Deploying the remaining application
-services, then improving production security, continuous deployment,
-monitoring, and reliability.
+**Current engineering focus:** The core web application is deployed.
+Background task execution and scheduled jobs remain to be deployed and
+verified.
 
 **Payment testing status:** Payment integration is implemented.
 End-to-end Razorpay sandbox verification requires valid Razorpay test
@@ -474,34 +479,50 @@ the pytest session.
 
 ## Current Cloud Deployment
 
-The backend and database are deployed, but the full application is not
-yet deployed.
+The core web application is deployed. The backend and frontend are live,
+and the production database is hosted on Supabase.
 
   Component                   Platform   Status
-  --------------------------- ---------- -------------
+  --------------------------- ---------- -------------------------------
   FastAPI backend             Render     Deployed
-  PostgreSQL database         Supabase   Deployed
-  Redis-compatible Valkey 8   Render     Provisioned
-  React frontend              ---        Pending
-  Celery worker               ---        Pending
-  Celery Beat                 ---        Pending
+  React frontend              Render     Deployed
+  PostgreSQL database         Supabase   Connected; migrations applied
+  Redis-compatible Valkey 8   Render     Provisioned and configured
+  Celery worker               ---        Not deployed
+  Celery Beat                 ---        Not deployed
 
-The backend is available at:
+**Frontend:**
+
+``` text
+https://event-booking-frontend-pty5.onrender.com
+```
+
+**Backend:**
 
 ``` text
 https://real-time-event-booking-platform.onrender.com
 ```
 
-API documentation:
+**API documentation:**
 
 ``` text
 https://real-time-event-booking-platform.onrender.com/docs
 ```
 
-The free Render web-service instance may spin down after inactivity,
-causing a cold-start delay on the next request. The backend deployment
-currently confirms that the API starts and its documentation is
-reachable; individual production workflows still need verification.
+**Health check:**
+
+``` text
+https://real-time-event-booking-platform.onrender.com/health
+```
+
+The backend and frontend are both live on the latest verified commit
+`1c1ee10`.
+
+Render free web-service instances may spin down after inactivity,
+causing a cold-start delay on the next request. Celery worker and Beat
+are not deployed, so cloud background-task execution and scheduled
+reservation-expiry jobs are not currently active. The local Docker
+Compose setup still includes these services.
 
 ## Continuous Integration
 
@@ -553,6 +574,12 @@ The CI pipeline has successfully completed all four jobs:
 
 The workflow is configured to run automatically on relevant pushes and
 pull requests.
+
+Render Auto-Deploy is configured to deploy the backend and frontend
+after CI checks pass. The latest successful CI run and corresponding
+Render deployments were verified for commit `1c1ee10`. Render builds the
+services from the connected repository; GHCR publishing remains a
+separate output of the GitHub Actions workflow.
 
 ## Docker Images --- GitHub Container Registry
 
@@ -633,61 +660,67 @@ operations.
 
 The following core routes are implemented:
 
-  -----------------------------------------------------------------------------------------
-  Method                  Endpoint                                  Purpose
-  ----------------------- ----------------------------------------- -----------------------
-  POST                    `/auth/register`                          Register a user
+  -------------------------------------------------------------------------------
+  Method             Endpoint                                  Purpose
+  ------------------ ----------------------------------------- ------------------
+  POST               `/auth/register`                          Register a user
 
-  POST                    `/auth/login`                             Log in and obtain a
-                                                                    token
+  POST               `/auth/login`                             Log in and obtain
+                                                               a token
 
-  GET                     `/auth/me`                                Get the authenticated
-                                                                    user
+  GET                `/auth/me`                                Get the
+                                                               authenticated user
 
-  POST                    `/venues`                                 Create a venue
+  POST               `/venues`                                 Create a venue
 
-  GET                     `/venues`                                 List venues
+  GET                `/venues`                                 List venues
 
-  GET                     `/venues/{venue_id}`                      Retrieve a venue
+  GET                `/venues/{venue_id}`                      Retrieve a venue
 
-  PATCH                   `/venues/{venue_id}`                      Update a venue
+  PATCH              `/venues/{venue_id}`                      Update a venue
 
-  DELETE                  `/venues/{venue_id}`                      Delete a venue
+  DELETE             `/venues/{venue_id}`                      Delete a venue
 
-  POST                    `/events`                                 Create an event
+  POST               `/events`                                 Create an event
 
-  GET                     `/events`                                 List events
+  GET                `/events`                                 List events
 
-  GET                     `/events/{event_id}`                      Retrieve an event
+  GET                `/events/{event_id}`                      Retrieve an event
 
-  PATCH                   `/events/{event_id}`                      Update an event
+  PATCH              `/events/{event_id}`                      Update an event
 
-  DELETE                  `/events/{event_id}`                      Delete an event
+  DELETE             `/events/{event_id}`                      Delete an event
 
-  POST                    `/venues/{venue_id}/seats`                Create a seat
+  POST               `/venues/{venue_id}/seats`                Create a seat
 
-  GET                     `/venues/{venue_id}/seats`                List venue seats
+  GET                `/venues/{venue_id}/seats`                List venue seats
 
-  POST                    `/events/{event_id}/inventory`            Initialize event
-                                                                    inventory
+  POST               `/events/{event_id}/inventory`            Initialize event
+                                                               inventory
 
-  GET                     `/events/{event_id}/seats`                List event seats
+  GET                `/events/{event_id}/seats`                List event seats
 
-  POST                    `/reservations`                           Create a reservation
+  POST               `/reservations`                           Create a
+                                                               reservation
 
-  GET                     `/reservations/me`                        List user reservations
+  GET                `/reservations/me`                        List user
+                                                               reservations
 
-  GET                     `/reservations/{reservation_id}`          Retrieve a reservation
+  GET                `/reservations/{reservation_id}`          Retrieve a
+                                                               reservation
 
-  POST                    `/reservations/{reservation_id}/cancel`   Cancel a reservation
+  POST               `/reservations/{reservation_id}/cancel`   Cancel a
+                                                               reservation
 
-  POST                    `/payments/orders`                        Create a payment order
+  POST               `/payments/orders`                        Create a payment
+                                                               order
 
-  POST                    `/payments/verify`                        Verify checkout payment
+  POST               `/payments/verify`                        Verify checkout
+                                                               payment
 
-  POST                    `/webhooks/razorpay`                      Process Razorpay
-                                                                    webhooks
-  -----------------------------------------------------------------------------------------
+  POST               `/webhooks/razorpay`                      Process Razorpay
+                                                               webhooks
+  -------------------------------------------------------------------------------
 
 Authentication is required for protected operations. Refer to `/docs`
 for complete API documentation.
@@ -717,11 +750,9 @@ The project follows these engineering practices:
 
 ### Remaining Application Deployment
 
--   Deploy the React frontend.
 -   Deploy the Celery worker.
 -   Deploy Celery Beat and verify scheduled reservation-expiry jobs.
--   Configure production service-to-service connectivity and environment
-    variables.
+-   Verify background-task connectivity to the Render Valkey service.
 -   Verify database backups and recovery procedures.
 
 ### Production Infrastructure Improvements
@@ -734,10 +765,10 @@ The project follows these engineering practices:
 
 ### Continuous Deployment
 
--   Automated deployment after successful CI
--   Pull and deploy versioned images from GHCR
--   Deployment health checks
--   Rollback strategy
+-   [x] Render Auto-Deploy after successful CI checks
+-   [x] Verify backend and frontend deployments for the same commit
+-   [ ] Decide whether Render should deploy versioned images from GHCR
+-   [ ] Add deployment health checks and a documented rollback strategy
 
 ### Observability and Reliability
 
